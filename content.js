@@ -1,5 +1,5 @@
 // LinkedIn Semantic Finder - Content Script
-// Injects search bar on LinkedIn Activity pages
+// Injects semantic search bar on LinkedIn Activity pages
 
 (function() {
   'use strict';
@@ -7,8 +7,6 @@
   const SEARCH_BAR_ID = 'semantic-search-container';
   let currentUrl = window.location.href;
   let isInjected = false;
-
-  console.log('[LinkFinder] Extension loaded');
 
   /**
    * Check if we're on a LinkedIn Activity page
@@ -21,20 +19,14 @@
    * Find the main feed container
    */
   function findFeedContainer() {
-    // Based on diagnostic results, use 'main' tag as primary target
-    const selectors = [
-      'main',
-      '.scaffold-layout',
-      'body'
-    ];
-
+    // Try selectors in order (based on diagnostic results)
+    const selectors = ['main', '.scaffold-layout__main', '.scaffold-layout'];
+    
     for (const selector of selectors) {
       const container = document.querySelector(selector);
-      if (container) {
-        return container;
-      }
+      if (container) return container;
     }
-
+    
     return null;
   }
 
@@ -44,47 +36,40 @@
   function createSearchBar() {
     const container = document.createElement('div');
     container.id = SEARCH_BAR_ID;
+    
     container.innerHTML = `
-      <div class="search-bar-header">
-        <h3>🔍 Semantic Post Search</h3>
-      </div>
-      <div class="search-bar-content">
-        <input 
-          type="text" 
-          id="semantic-search-input" 
-          placeholder="Search posts semantically..." 
-          autocomplete="off"
-        />
-        <button id="semantic-search-btn">Find</button>
-      </div>
-      <div id="search-results-info" class="search-info"></div>
+      <input 
+        type="text" 
+        id="semantic-search-input" 
+        placeholder="Describe the post (e.g., 'Project launch in 2024')..."
+        autocomplete="off"
+      />
+      <select id="semantic-search-depth">
+        <option value="10">Last 10 Posts</option>
+        <option value="30">Last 30 Posts</option>
+      </select>
+      <button id="semantic-search-btn">Find Post</button>
     `;
 
     // Add event listeners
     const input = container.querySelector('#semantic-search-input');
     const button = container.querySelector('#semantic-search-btn');
-    const resultsInfo = container.querySelector('#search-results-info');
+    const select = container.querySelector('#semantic-search-depth');
 
     function handleSearch() {
       const query = input.value.trim();
+      const depth = select.value;
+      
       if (query) {
-        resultsInfo.textContent = `Searching for: "${query}"...`;
-        resultsInfo.style.display = 'block';
-        
-        // TODO: Implement actual semantic search with OpenAI
-        setTimeout(() => {
-          resultsInfo.textContent = `Search functionality coming soon! Query: "${query}"`;
-        }, 500);
-        
-        console.log('[LinkFinder] Search query:', query);
+        console.log(`[Semantic Search] Query: "${query}", Depth: ${depth} posts`);
+        // TODO: Implement OpenAI semantic search
+        alert(`Searching last ${depth} posts for: "${query}"\n\n(Search functionality coming soon)`);
       }
     }
 
     button.addEventListener('click', handleSearch);
     input.addEventListener('keypress', (e) => {
-      if (e.key === 'Enter') {
-        handleSearch();
-      }
+      if (e.key === 'Enter') handleSearch();
     });
 
     return container;
@@ -94,25 +79,18 @@
    * Inject the search bar
    */
   function injectSearchBar() {
-    if (isInjected) return;
-
-    const feedContainer = findFeedContainer();
-    if (!feedContainer) {
-      console.log('[LinkFinder] Feed container not found yet');
-      return;
-    }
-
-    // Check if already injected
+    // Skip if already injected
     if (document.getElementById(SEARCH_BAR_ID)) {
       isInjected = true;
       return;
     }
 
+    const feedContainer = findFeedContainer();
+    if (!feedContainer) return;
+
     const searchBar = createSearchBar();
     feedContainer.prepend(searchBar);
     isInjected = true;
-
-    console.log('[LinkFinder] ✅ Search bar injected successfully');
   }
 
   /**
@@ -123,12 +101,11 @@
     if (searchBar) {
       searchBar.remove();
       isInjected = false;
-      console.log('[LinkFinder] Search bar removed');
     }
   }
 
   /**
-   * Handle page changes
+   * Handle URL changes (SPA navigation)
    */
   function handleUrlChange() {
     const newUrl = window.location.href;
@@ -137,15 +114,11 @@
       currentUrl = newUrl;
       
       if (isActivityPage()) {
-        // Wait for LinkedIn's content to load
-        setTimeout(() => {
-          injectSearchBar();
-        }, 500);
+        setTimeout(() => injectSearchBar(), 500);
       } else {
         removeSearchBar();
       }
     } else if (isActivityPage() && !isInjected) {
-      // Try to inject if we're on activity page but haven't injected yet
       injectSearchBar();
     }
   }
@@ -154,29 +127,22 @@
    * Initialize
    */
   function init() {
-    // Initial check
     if (isActivityPage()) {
-      // Try multiple times with delays (LinkedIn loads content dynamically)
+      // Try multiple times to handle dynamic content loading
       setTimeout(() => injectSearchBar(), 500);
       setTimeout(() => injectSearchBar(), 1500);
       setTimeout(() => injectSearchBar(), 3000);
     }
 
-    // Monitor URL changes (LinkedIn is a SPA)
+    // Monitor URL changes
     setInterval(handleUrlChange, 1000);
 
-    // Also use MutationObserver for faster detection
-    const observer = new MutationObserver(() => {
-      handleUrlChange();
-    });
-
-    observer.observe(document.body, {
-      childList: true,
-      subtree: true
-    });
+    // Watch for DOM changes
+    const observer = new MutationObserver(handleUrlChange);
+    observer.observe(document.body, { childList: true, subtree: true });
   }
 
-  // Start when DOM is ready
+  // Start
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', init);
   } else {
