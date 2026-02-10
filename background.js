@@ -5,7 +5,7 @@ console.log('[Background] Service worker loaded');
 
 // Primary and backup models (using Llama 3.3 70B as recommended)
 const PRIMARY_MODEL = 'meta-llama/llama-3.3-70b-instruct:free';
-const BACKUP_MODEL = 'google/gemini-2.0-flash-exp:free';
+const BACKUP_MODEL = 'meta-llama/llama-3.1-8b-instruct:free';  // Working backup
 
 /**
  * Helper function to call OpenRouter API with a specific model
@@ -84,7 +84,9 @@ Find the best matching post for the user's query. Return ONLY the JSON object, n
     
     // Check for rate limit or server errors
     if (response.status === 429 || response.status >= 500) {
-      console.warn(`[Background] Got ${response.status}, waiting 3 seconds before retry...`);
+      const errorData = await response.json().catch(() => ({}));
+      console.warn(`[Background] Primary model error (${response.status}):`, errorData);
+      console.warn('[Background] Waiting 3 seconds before retry...');
       await sleep(3000);
       
       // Attempt 2: Retry primary model
@@ -93,11 +95,13 @@ Find the best matching post for the user's query. Return ONLY the JSON object, n
       
       // If still failing, try backup model
       if (response.status === 429 || response.status >= 500) {
-        console.warn(`[Background] Primary model still failing, switching to backup model...`);
+        const errorData2 = await response.json().catch(() => ({}));
+        console.warn(`[Background] Primary model still failing (${response.status}):`, errorData2);
+        console.warn('[Background] Switching to backup Llama 3.1 8B model...');
         await sleep(3000);
         
         // Attempt 3: Try backup model
-        console.log('[Background] Attempt 3: Backup model');
+        console.log('[Background] Attempt 3: Backup model (Llama 3.1 8B)');
         response = await callOpenRouter(BACKUP_MODEL, messages, apiKey);
       }
     }
