@@ -1,149 +1,164 @@
-// LinkedIn Semantic Finder - Content Script
-// Injects search bar on LinkedIn Activity pages
+// LinkedIn Semantic Finder - DIAGNOSTIC MODE
+// This script logs everything to help debug injection issues
 
 (function() {
   'use strict';
 
-  const SEARCH_BAR_ID = 'semantic-search-container';
+  const RED_BOX_ID = 'linkedin-finder-test-box';
   let currentUrl = window.location.href;
-  let isInjected = false;
+  let injectionAttempts = 0;
+
+  console.log('[LinkFinder] 🚀 Extension loaded at:', new Date().toISOString());
+  console.log('[LinkFinder] Initial URL:', currentUrl);
 
   /**
    * Check if we're on a LinkedIn Activity page
    */
   function isActivityPage() {
-    return window.location.href.includes('/recent-activity/');
+    const isActivity = window.location.href.includes('/recent-activity/');
+    console.log('[LinkFinder] Is activity page?', isActivity, '| URL:', window.location.href);
+    return isActivity;
   }
 
   /**
-   * Find the main feed container
+   * Create a red test box for visibility
    */
-  function findFeedContainer() {
-    // Try multiple selectors for LinkedIn's feed container
+  function createRedBox() {
+    const box = document.createElement('div');
+    box.id = RED_BOX_ID;
+    box.style.cssText = `
+      background: red;
+      height: 50px;
+      width: 100%;
+      z-index: 9999;
+      color: white;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: bold;
+      font-size: 16px;
+      position: relative;
+    `;
+    box.textContent = '🔴 LINKFINDER TEST BOX - INJECTION SUCCESSFUL';
+    return box;
+  }
+
+  /**
+   * Diagnostic: Find and log all possible containers
+   */
+  function diagnosticContainers() {
+    console.log('[LinkFinder] 🔍 === DIAGNOSTIC SCAN START ===');
+    
     const selectors = [
       '.scaffold-layout__main',
       '.core-rail',
-      'main.scaffold-layout__main',
-      '[data-view-name="profile-recent-activity"]'
+      'main',
+      '.feed-shared-update-v2',
+      '.profile-creator-shared-feed-update__container',
+      '[data-view-name="profile-recent-activity"]',
+      '.scaffold-layout',
+      '.scaffold-finite-scroll',
+      '.pvs-list'
     ];
 
-    for (const selector of selectors) {
-      const container = document.querySelector(selector);
-      if (container) {
-        return container;
-      }
-    }
-
-    return null;
-  }
-
-  /**
-   * Create the search bar UI
-   */
-  function createSearchBar() {
-    const container = document.createElement('div');
-    container.id = SEARCH_BAR_ID;
-    container.innerHTML = `
-      <div class="search-bar-header">
-        <h3>🔍 Semantic Post Search</h3>
-      </div>
-      <div class="search-bar-content">
-        <input 
-          type="text" 
-          id="semantic-search-input" 
-          placeholder="Search posts semantically..." 
-          autocomplete="off"
-        />
-        <button id="semantic-search-btn">Find</button>
-      </div>
-      <div id="search-results-info" class="search-info"></div>
-    `;
-
-    // Add event listeners
-    const input = container.querySelector('#semantic-search-input');
-    const button = container.querySelector('#semantic-search-btn');
-    const resultsInfo = container.querySelector('#search-results-info');
-
-    function handleSearch() {
-      const query = input.value.trim();
-      if (query) {
-        resultsInfo.textContent = `Searching for: "${query}"...`;
-        resultsInfo.style.display = 'block';
-        
-        // TODO: Implement actual semantic search
-        setTimeout(() => {
-          resultsInfo.textContent = `Search functionality coming soon! Query: "${query}"`;
-        }, 500);
-      }
-    }
-
-    button.addEventListener('click', handleSearch);
-    input.addEventListener('keypress', (e) => {
-      if (e.key === 'Enter') {
-        handleSearch();
+    selectors.forEach(selector => {
+      const element = document.querySelector(selector);
+      if (element) {
+        console.log(`[LinkFinder] ✅ FOUND: ${selector}`, element);
+        console.log(`[LinkFinder]    → Tag: ${element.tagName}, Classes: ${element.className}`);
+        console.log(`[LinkFinder]    → Children count: ${element.children.length}`);
+      } else {
+        console.log(`[LinkFinder] ❌ NOT FOUND: ${selector}`);
       }
     });
 
-    return container;
+    console.log('[LinkFinder] 🔍 === DIAGNOSTIC SCAN END ===');
   }
 
   /**
-   * Inject the search bar
+   * Attempt injection into all possible targets
    */
-  function injectSearchBar() {
-    if (isInjected) return;
-
-    const feedContainer = findFeedContainer();
-    if (!feedContainer) {
-      console.log('[LinkedIn Semantic Finder] Feed container not found yet');
-      return;
-    }
+  function attemptInjection() {
+    injectionAttempts++;
+    console.log(`[LinkFinder] 💉 Injection attempt #${injectionAttempts}`);
 
     // Check if already injected
-    if (document.getElementById(SEARCH_BAR_ID)) {
-      isInjected = true;
-      return;
+    if (document.getElementById(RED_BOX_ID)) {
+      console.log('[LinkFinder] ⚠️ Red box already injected, skipping...');
+      return true;
     }
 
-    const searchBar = createSearchBar();
-    feedContainer.prepend(searchBar);
-    isInjected = true;
+    // Run diagnostic first
+    diagnosticContainers();
 
-    console.log('[LinkedIn Semantic Finder] Search bar injected successfully');
+    // Try injection targets in order of preference
+    const targets = [
+      { selector: '.scaffold-layout__main', method: 'prepend' },
+      { selector: '.core-rail', method: 'prepend' },
+      { selector: 'main', method: 'prepend' },
+      { selector: '.scaffold-finite-scroll', method: 'prepend' },
+      { selector: '.pvs-list', method: 'before' },
+      { selector: 'body', method: 'prepend' } // Last resort
+    ];
+
+    for (const target of targets) {
+      const element = document.querySelector(target.selector);
+      if (element) {
+        console.log(`[LinkFinder] 🎯 Attempting injection into: ${target.selector}`);
+        
+        try {
+          const redBox = createRedBox();
+          
+          if (target.method === 'prepend') {
+            element.prepend(redBox);
+          } else if (target.method === 'before') {
+            element.parentNode.insertBefore(redBox, element);
+          }
+          
+          console.log(`[LinkFinder] ✅ SUCCESS! Red box injected into ${target.selector}`);
+          return true;
+        } catch (error) {
+          console.error(`[LinkFinder] ❌ Injection failed for ${target.selector}:`, error);
+        }
+      }
+    }
+
+    console.log('[LinkFinder] ❌ All injection attempts failed!');
+    return false;
   }
 
   /**
-   * Remove the search bar
+   * Remove the red box
    */
-  function removeSearchBar() {
-    const searchBar = document.getElementById(SEARCH_BAR_ID);
-    if (searchBar) {
-      searchBar.remove();
-      isInjected = false;
-      console.log('[LinkedIn Semantic Finder] Search bar removed');
+  function removeRedBox() {
+    const box = document.getElementById(RED_BOX_ID);
+    if (box) {
+      box.remove();
+      console.log('[LinkFinder] 🗑️ Red box removed');
     }
   }
 
   /**
-   * Handle page changes
+   * Handle URL changes
    */
-  function handlePageChange() {
+  function handleUrlChange() {
     const newUrl = window.location.href;
     
     if (newUrl !== currentUrl) {
+      console.log('[LinkFinder] 🔄 URL changed from:', currentUrl);
+      console.log('[LinkFinder] 🔄 URL changed to:', newUrl);
       currentUrl = newUrl;
       
       if (isActivityPage()) {
-        // Wait a bit for LinkedIn's content to load
+        console.log('[LinkFinder] ✅ On activity page, will attempt injection...');
+        // Wait for content to load
         setTimeout(() => {
-          injectSearchBar();
-        }, 1000);
+          attemptInjection();
+        }, 500);
       } else {
-        removeSearchBar();
+        console.log('[LinkFinder] ⚠️ Not on activity page, removing red box if present');
+        removeRedBox();
       }
-    } else if (isActivityPage() && !isInjected) {
-      // Try to inject if we're on activity page but haven't injected yet
-      injectSearchBar();
     }
   }
 
@@ -151,34 +166,41 @@
    * Initialize
    */
   function init() {
-    console.log('[LinkedIn Semantic Finder] Extension loaded');
+    console.log('[LinkFinder] 🎬 Initializing...');
 
     // Initial check
     if (isActivityPage()) {
-      // Wait for DOM to be ready
-      setTimeout(() => {
-        injectSearchBar();
-      }, 1000);
+      console.log('[LinkFinder] ✅ Initial page is activity page');
+      // Try multiple times with delays (LinkedIn loads content dynamically)
+      setTimeout(() => attemptInjection(), 500);
+      setTimeout(() => attemptInjection(), 1500);
+      setTimeout(() => attemptInjection(), 3000);
     }
 
-    // Monitor URL changes (LinkedIn is a SPA)
-    setInterval(handlePageChange, 1000);
+    // Monitor URL changes via setInterval
+    console.log('[LinkFinder] 🔁 Starting URL monitor (1s interval)');
+    setInterval(handleUrlChange, 1000);
 
-    // Also use MutationObserver for faster detection
+    // Also use MutationObserver for DOM changes
+    console.log('[LinkFinder] 👀 Starting MutationObserver');
     const observer = new MutationObserver(() => {
-      handlePageChange();
+      handleUrlChange();
     });
 
     observer.observe(document.body, {
       childList: true,
       subtree: true
     });
+
+    console.log('[LinkFinder] ✅ Initialization complete');
   }
 
   // Start when DOM is ready
   if (document.readyState === 'loading') {
+    console.log('[LinkFinder] ⏳ Waiting for DOMContentLoaded...');
     document.addEventListener('DOMContentLoaded', init);
   } else {
+    console.log('[LinkFinder] ✅ DOM already loaded, starting immediately');
     init();
   }
 
