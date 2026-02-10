@@ -1,13 +1,13 @@
 // LinkedIn Semantic Finder - Background Service Worker
-// Handles OpenAI API calls to avoid CORS issues
+// Handles Gemini API calls to avoid CORS issues
 
 console.log('[Background] Service worker loaded');
 
 /**
- * Analyze posts using OpenAI API
+ * Analyze posts using Google Gemini API
  */
 async function analyzePosts(query, posts, apiKey) {
-  console.log('[Background] Analyzing with OpenAI...', { query, postCount: posts.length });
+  console.log('[Background] Analyzing with Gemini...', { query, postCount: posts.length });
 
   const systemPrompt = `You are a helpful assistant that analyzes LinkedIn posts. You will receive a user query and a list of posts (each with an ID and Text content). Your job is to find the post that BEST matches the user's semantic intent.
 
@@ -35,36 +35,37 @@ ${posts.map((post, idx) => `${idx + 1}. ID: ${post.id}
 Find the best matching post for the user's query.`;
 
   try {
-    const response = await fetch('https://api.openai.com/v1/chat/completions', {
+    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-pro:generateContent?key=${apiKey}`, {
       method: 'POST',
       headers: {
-        'Authorization': `Bearer ${apiKey}`,
         'Content-Type': 'application/json'
       },
       body: JSON.stringify({
-        model: 'gpt-4o-mini',
-        messages: [
-          { role: 'system', content: systemPrompt },
-          { role: 'user', content: userPrompt }
-        ],
-        temperature: 0.3,
-        max_tokens: 500
+        contents: [{
+          parts: [{
+            text: `${systemPrompt}\n\n${userPrompt}`
+          }]
+        }],
+        generationConfig: {
+          temperature: 0.3,
+          maxOutputTokens: 500
+        }
       })
     });
 
     if (!response.ok) {
       const errorData = await response.json();
-      throw new Error(`OpenAI API error: ${errorData.error?.message || response.statusText}`);
+      throw new Error(`Gemini API error: ${errorData.error?.message || response.statusText}`);
     }
 
     const data = await response.json();
-    const content = data.choices[0]?.message?.content;
+    const content = data.candidates?.[0]?.content?.parts?.[0]?.text;
 
     if (!content) {
-      throw new Error('Empty response from OpenAI');
+      throw new Error('Empty response from Gemini');
     }
 
-    console.log('[Background] OpenAI raw response:', content);
+    console.log('[Background] Gemini raw response:', content);
 
     // Parse JSON response
     let result;
@@ -77,7 +78,7 @@ Find the best matching post for the user's query.`;
         result = JSON.parse(content);
       }
     } catch (parseError) {
-      throw new Error(`Failed to parse OpenAI response: ${parseError.message}`);
+      throw new Error(`Failed to parse Gemini response: ${parseError.message}`);
     }
 
     console.log('[Background] Parsed result:', result);
@@ -88,7 +89,7 @@ Find the best matching post for the user's query.`;
     };
 
   } catch (error) {
-    console.error('[Background] Error calling OpenAI:', error);
+    console.error('[Background] Error calling Gemini:', error);
     return {
       success: false,
       error: error.message
@@ -107,8 +108,8 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
     (async () => {
       try {
         // Get API key from storage
-        const storage = await chrome.storage.local.get(['openai_api_key']);
-        const apiKey = storage.openai_api_key;
+        const storage = await chrome.storage.local.get(['gemini_api_key']);
+        const apiKey = storage.gemini_api_key;
 
         if (!apiKey) {
           sendResponse({

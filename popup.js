@@ -7,9 +7,9 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   // Load existing API key
   try {
-    const result = await chrome.storage.local.get(['openai_api_key']);
-    if (result.openai_api_key) {
-      apiKeyInput.value = result.openai_api_key;
+    const result = await chrome.storage.local.get(['gemini_api_key']);
+    if (result.gemini_api_key) {
+      apiKeyInput.value = result.gemini_api_key;
       showStatus('API key loaded', 'success');
     }
   } catch (error) {
@@ -25,13 +25,13 @@ document.addEventListener('DOMContentLoaded', async () => {
       return;
     }
 
-    if (!apiKey.startsWith('sk-')) {
-      showStatus('Invalid API key format. Should start with "sk-"', 'error');
+    if (!apiKey.startsWith('AIza')) {
+      showStatus('Invalid API key format. Should start with "AIza"', 'error');
       return;
     }
 
     try {
-      await chrome.storage.local.set({ openai_api_key: apiKey });
+      await chrome.storage.local.set({ gemini_api_key: apiKey });
       showStatus('API key saved successfully! ✓', 'success');
     } catch (error) {
       console.error('Error saving API key:', error);
