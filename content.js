@@ -3,9 +3,9 @@
 
 let lastUrl = location.href;
 
-// Function to check if we're on a profile page
+// Function to check if we're on the recent activity page
 function isProfilePage() {
-  return location.href.includes('/in/') || location.href.includes('/company/');
+  return location.href.includes('/recent-activity/all/');
 }
 
 // Function to find the Activity section by text content
