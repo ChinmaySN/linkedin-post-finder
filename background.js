@@ -120,11 +120,32 @@ Find the best matching post for the user's query. Return ONLY the JSON object, n
     // Parse successful response
     const data = await response.json();
     console.log('[Background] Full OpenRouter response:', data);
+    console.log('[Background] Response structure check:', {
+      hasChoices: !!data.choices,
+      choicesLength: data.choices?.length,
+      firstChoice: data.choices?.[0],
+      hasMessage: !!data.choices?.[0]?.message,
+      messageKeys: data.choices?.[0]?.message ? Object.keys(data.choices[0].message) : []
+    });
 
-    const content = data.choices?.[0]?.message?.content;
+    // Try multiple possible response structures
+    let content = data.choices?.[0]?.message?.content;
+    
+    // Fallback: Check if content is in delta (streaming format)
+    if (!content) {
+      content = data.choices?.[0]?.delta?.content;
+      console.log('[Background] Found content in delta:', !!content);
+    }
+    
+    // Fallback: Check if there's a text field
+    if (!content) {
+      content = data.choices?.[0]?.text;
+      console.log('[Background] Found content in text:', !!content);
+    }
 
     if (!content) {
-      throw new Error('Empty response from OpenRouter');
+      console.error('[Background] Could not find content in response. Full data:', JSON.stringify(data, null, 2));
+      throw new Error('Empty response from OpenRouter. Check console for full response data.');
     }
 
     console.log('[Background] OpenRouter raw text response:', content);
