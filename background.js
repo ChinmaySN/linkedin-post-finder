@@ -1,11 +1,11 @@
 // LinkedIn Semantic Finder - Background Service Worker
-// Uses OpenRouter API with free Gemini 2.0 models (with retry logic)
+// Uses OpenRouter API with free Solar Pro 3 model
 
 console.log('[Background] Service worker loaded');
 
-// Primary and backup models
-const PRIMARY_MODEL = 'google/gemini-2.0-flash-exp:free';
-const BACKUP_MODEL = 'google/gemini-2.0-flash-lite-preview-02-05:free';
+// Primary and backup models (using Solar Pro 3 as recommended)
+const PRIMARY_MODEL = 'upstage/solar-pro-3:free';
+const BACKUP_MODEL = 'google/gemini-2.0-flash-exp:free';
 
 /**
  * Helper function to call OpenRouter API with a specific model
