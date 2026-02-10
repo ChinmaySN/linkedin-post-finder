@@ -1,10 +1,10 @@
 // LinkedIn Semantic Finder - Background Service Worker
-// Uses OpenRouter API with free Solar Pro 3 model
+// Uses OpenRouter API with free Llama 3.3 70B model
 
 console.log('[Background] Service worker loaded');
 
-// Primary and backup models (using Solar Pro 3 as recommended)
-const PRIMARY_MODEL = 'upstage/solar-pro-3:free';
+// Primary and backup models (using Llama 3.3 70B as recommended)
+const PRIMARY_MODEL = 'meta-llama/llama-3.3-70b-instruct:free';
 const BACKUP_MODEL = 'google/gemini-2.0-flash-exp:free';
 
 /**
