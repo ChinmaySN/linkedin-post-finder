@@ -40,6 +40,10 @@ function injectSearchBar(activitySection) {
   container.id = 'semantic-search-container';
   container.className = 'artdeco-card';
   
+  // Mark as external element for React (prevent hydration errors)
+  container.setAttribute('data-extension-injected', 'true');
+  container.setAttribute('data-react-ignore', 'true');
+  
   // Create the inner search bar
   const searchBar = document.createElement('div');
   searchBar.id = 'semantic-search-bar';
@@ -61,13 +65,25 @@ function injectSearchBar(activitySection) {
   // Append search bar to container
   container.appendChild(searchBar);
   
-  // Insert the container BEFORE the Activity section
-  activitySection.parentElement.insertBefore(container, activitySection);
-  
-  // Attach event listener to the Find Post button
-  attachEventListeners();
-  
-  console.log('[LinkedIn Semantic Finder] Search bar injected successfully');
+  // Use requestAnimationFrame to defer insertion after React render cycle
+  requestAnimationFrame(() => {
+    try {
+      // Double-check the element is still valid and in DOM
+      if (activitySection && activitySection.parentElement && document.body.contains(activitySection)) {
+        // Insert the container BEFORE the Activity section
+        activitySection.parentElement.insertBefore(container, activitySection);
+        
+        // Attach event listener after insertion
+        setTimeout(() => {
+          attachEventListeners();
+        }, 100);
+        
+        console.log('[LinkedIn Semantic Finder] Search bar injected successfully');
+      }
+    } catch (error) {
+      console.warn('[LinkedIn Semantic Finder] Injection error:', error);
+    }
+  });
 }
 
 // Main function to attempt injection
@@ -99,8 +115,8 @@ const observer = new MutationObserver(() => {
     lastUrl = location.href;
     console.log('[LinkedIn Semantic Finder] URL changed to:', lastUrl);
     
-    // Delay to let LinkedIn render the new page
-    setTimeout(tryInjectSearchBar, 800);
+    // Longer delay to let LinkedIn and React finish rendering
+    setTimeout(tryInjectSearchBar, 1500);
   } else {
     // Even without URL change, try to inject if Activity section appears
     tryInjectSearchBar();
@@ -116,13 +132,14 @@ observer.observe(document.body, {
 // Initial injection attempt (for direct page loads)
 if (document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', () => {
-    setTimeout(tryInjectSearchBar, 1000);
+    setTimeout(tryInjectSearchBar, 2000);
   });
 } else {
   // Try multiple times with increasing delays to catch dynamic content
-  setTimeout(tryInjectSearchBar, 500);
-  setTimeout(tryInjectSearchBar, 1500);
-  setTimeout(tryInjectSearchBar, 3000);
+  // Longer delays to avoid React hydration conflicts
+  setTimeout(tryInjectSearchBar, 1000);
+  setTimeout(tryInjectSearchBar, 2500);
+  setTimeout(tryInjectSearchBar, 4000);
 }
 
 console.log('[LinkedIn Semantic Finder] Content script loaded');
