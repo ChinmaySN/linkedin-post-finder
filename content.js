@@ -31,11 +31,16 @@ function findActivitySection() {
 // Function to create and inject the search bar
 function injectSearchBar(activitySection) {
   // Check if search bar already exists
-  if (document.getElementById('semantic-search-bar')) {
+  if (document.getElementById('semantic-search-container')) {
     return;
   }
   
-  // Create the search bar container
+  // Create the main container with LinkedIn's native card class
+  const container = document.createElement('div');
+  container.id = 'semantic-search-container';
+  container.className = 'artdeco-card';
+  
+  // Create the inner search bar
   const searchBar = document.createElement('div');
   searchBar.id = 'semantic-search-bar';
   
@@ -53,8 +58,11 @@ function injectSearchBar(activitySection) {
     <button id="semantic-find-btn">Find Post</button>
   `;
   
-  // Insert the search bar BEFORE the Activity section
-  activitySection.parentElement.insertBefore(searchBar, activitySection);
+  // Append search bar to container
+  container.appendChild(searchBar);
+  
+  // Insert the container BEFORE the Activity section
+  activitySection.parentElement.insertBefore(container, activitySection);
   
   console.log('[LinkedIn Semantic Finder] Search bar injected successfully');
 }
@@ -67,7 +75,7 @@ function tryInjectSearchBar() {
   }
   
   // Check if search bar already exists
-  if (document.getElementById('semantic-search-bar')) {
+  if (document.getElementById('semantic-search-container')) {
     return;
   }
   
