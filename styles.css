@@ -1,213 +1,113 @@
-/* styles.css - Popup UI styling */
+/* LinkedIn Semantic Finder - Styles */
 
-* {
-  margin: 0;
-  padding: 0;
-  box-sizing: border-box;
-}
-
-body {
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
-  background: #f5f5f5;
-  color: #333;
-}
-
-.container {
-  width: 320px;
-  padding: 20px;
-  background: white;
-  border-radius: 8px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-}
-
-h1 {
-  font-size: 18px;
-  font-weight: 600;
-  margin-bottom: 20px;
-  color: #0a66c2; /* LinkedIn blue */
-}
-
-.form-group {
-  margin-bottom: 16px;
-}
-
-label {
-  display: block;
-  font-size: 14px;
-  font-weight: 500;
-  margin-bottom: 6px;
-  color: #555;
-}
-
-input[type="password"] {
-  width: 100%;
-  padding: 10px 12px;
-  font-size: 14px;
-  border: 1px solid #ddd;
-  border-radius: 4px;
-  transition: border-color 0.2s;
-}
-
-input[type="password"]:focus {
-  outline: none;
-  border-color: #0a66c2;
-  box-shadow: 0 0 0 2px rgba(10, 102, 194, 0.1);
-}
-
-input[type="password"]::placeholder {
-  color: #aaa;
-}
-
-.save-btn {
-  width: 100%;
-  padding: 10px;
-  font-size: 14px;
-  font-weight: 600;
-  color: white;
-  background: #0a66c2;
-  border: none;
-  border-radius: 4px;
-  cursor: pointer;
-  transition: background 0.2s;
-}
-
-.save-btn:hover {
-  background: #004182;
-}
-
-.save-btn:active {
-  transform: scale(0.98);
-}
-
-.status-message {
-  margin-top: 12px;
-  padding: 10px;
-  font-size: 14px;
-  text-align: center;
-  background: #e8f5e9;
-  color: #2e7d32;
-  border-radius: 4px;
-  font-weight: 500;
-  transition: opacity 0.3s;
-}
-
-.status-message.hidden {
-  display: none;
-}
-
-/* Content Script - Search Bar Injection Styles */
-
-/* Main container - Native LinkedIn Card */
 #semantic-search-container {
-  /* Critical: Prevent layout interference */
-  display: block !important;
-  position: relative !important;
-  float: none !important;
-  clear: both !important;
-  
-  /* Layout & Sizing */
-  width: 100% !important;
-  max-width: 100% !important;
-  box-sizing: border-box !important;
-  margin: 0 0 12px 0 !important;
-  padding: 12px !important;
-  
-  /* Native LinkedIn Card Appearance */
-  background-color: white !important;
-  border-radius: 8px !important;
-  
-  /* Isolation - Don't affect parent layout */
-  flex-grow: 0 !important;
-  flex-shrink: 0 !important;
-  flex-basis: auto !important;
-  grid-column: auto !important;
-  grid-row: auto !important;
-  
-  /* Typography */
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+  background: #ffffff;
+  border-radius: 8px;
+  border: 1px solid #e0e0e0;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.08), 0 2px 4px rgba(0, 0, 0, 0.08);
+  margin-bottom: 12px;
+  padding: 16px;
+  font-family: -apple-system, system-ui, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", "Fira Sans", Ubuntu, Oxygen, "Oxygen Sans", Cantarell, "Droid Sans", "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Lucida Grande", Helvetica, Arial, sans-serif;
+  animation: slideDown 0.3s ease-out;
 }
 
-/* Inner search bar layout */
-#semantic-search-bar {
+@keyframes slideDown {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.search-bar-header {
+  margin-bottom: 12px;
+}
+
+.search-bar-header h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: #000000;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.search-bar-content {
   display: flex;
   gap: 8px;
-  width: 100%;
   align-items: center;
-  flex-wrap: wrap;
 }
 
-/* Input field - Native LinkedIn styling */
 #semantic-search-input {
-  flex-grow: 1;
-  flex-basis: 200px;
-  min-width: 150px;
-  height: 32px;
-  padding: 0 8px;
-  font-size: 14px;
-  line-height: 32px;
-  border: 1px solid #ccc;
+  flex: 1;
+  padding: 10px 12px;
+  border: 1px solid #c4c4c4;
   border-radius: 4px;
+  font-size: 14px;
+  font-family: inherit;
   outline: none;
-  transition: border-color 0.2s;
-  box-sizing: border-box;
-  background-color: white;
+  transition: border-color 0.2s ease;
 }
 
 #semantic-search-input:focus {
   border-color: #0a66c2;
-  box-shadow: 0 0 0 1px #0a66c2;
+  box-shadow: 0 0 0 2px rgba(10, 102, 194, 0.1);
 }
 
 #semantic-search-input::placeholder {
-  color: #666;
+  color: #666666;
 }
 
-/* Dropdown - Native LinkedIn styling */
-#semantic-search-range {
-  height: 32px;
-  padding: 0 8px;
-  font-size: 14px;
-  line-height: 32px;
-  border: 1px solid #ccc;
-  border-radius: 4px;
-  background-color: white;
-  cursor: pointer;
-  outline: none;
-  box-sizing: border-box;
-  color: #000;
-}
-
-#semantic-search-range:focus {
-  border-color: #0a66c2;
-  box-shadow: 0 0 0 1px #0a66c2;
-}
-
-#semantic-search-range:hover {
-  border-color: #999;
-}
-
-/* Button - Native LinkedIn Primary Button */
-#semantic-find-btn {
-  height: 32px;
-  padding: 0 16px;
+#semantic-search-btn {
+  padding: 10px 20px;
+  background-color: #0a66c2;
+  color: #ffffff;
+  border: none;
+  border-radius: 24px;
   font-size: 14px;
   font-weight: 600;
-  line-height: 32px;
-  color: white;
-  background-color: #0a66c2;
-  border: none;
-  border-radius: 16px;
   cursor: pointer;
-  transition: background-color 0.2s;
+  transition: background-color 0.2s ease, transform 0.1s ease;
   white-space: nowrap;
-  box-sizing: border-box;
 }
 
-#semantic-find-btn:hover {
+#semantic-search-btn:hover {
   background-color: #004182;
 }
 
-#semantic-find-btn:active {
+#semantic-search-btn:active {
   transform: scale(0.98);
-  background-color: #003366;
+}
+
+.search-info {
+  margin-top: 12px;
+  padding: 8px 12px;
+  background-color: #f3f6f8;
+  border-radius: 4px;
+  font-size: 13px;
+  color: #333333;
+  display: none;
+}
+
+.search-info:not(:empty) {
+  display: block;
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+  #semantic-search-container {
+    padding: 12px;
+  }
+
+  .search-bar-content {
+    flex-direction: column;
+  }
+
+  #semantic-search-btn {
+    width: 100%;
+  }
 }

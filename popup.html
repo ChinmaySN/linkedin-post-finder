@@ -3,30 +3,150 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>LinkedIn Semantic Finder</title>
-  <link rel="stylesheet" href="styles.css">
+  <title>LinkedIn Semantic Finder - Settings</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      width: 350px;
+      padding: 20px;
+      font-family: -apple-system, system-ui, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: #f9fafb;
+    }
+
+    .header {
+      margin-bottom: 20px;
+      text-align: center;
+    }
+
+    .header h1 {
+      font-size: 18px;
+      color: #0a66c2;
+      margin-bottom: 4px;
+    }
+
+    .header p {
+      font-size: 12px;
+      color: #666;
+    }
+
+    .form-group {
+      margin-bottom: 16px;
+    }
+
+    label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      color: #333;
+      margin-bottom: 6px;
+    }
+
+    input[type="text"],
+    input[type="password"] {
+      width: 100%;
+      padding: 10px;
+      border: 1px solid #d0d0d0;
+      border-radius: 4px;
+      font-size: 14px;
+      font-family: inherit;
+      transition: border-color 0.2s;
+    }
+
+    input[type="text"]:focus,
+    input[type="password"]:focus {
+      outline: none;
+      border-color: #0a66c2;
+      box-shadow: 0 0 0 2px rgba(10, 102, 194, 0.1);
+    }
+
+    .hint {
+      font-size: 11px;
+      color: #666;
+      margin-top: 4px;
+    }
+
+    button {
+      width: 100%;
+      padding: 10px;
+      background-color: #0a66c2;
+      color: white;
+      border: none;
+      border-radius: 24px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.2s;
+    }
+
+    button:hover {
+      background-color: #004182;
+    }
+
+    button:active {
+      transform: scale(0.98);
+    }
+
+    .status {
+      margin-top: 12px;
+      padding: 8px 12px;
+      border-radius: 4px;
+      font-size: 12px;
+      text-align: center;
+      display: none;
+    }
+
+    .status.success {
+      background-color: #d4edda;
+      color: #155724;
+      display: block;
+    }
+
+    .status.error {
+      background-color: #f8d7da;
+      color: #721c24;
+      display: block;
+    }
+
+    .footer {
+      margin-top: 20px;
+      padding-top: 16px;
+      border-top: 1px solid #e0e0e0;
+      text-align: center;
+      font-size: 11px;
+      color: #999;
+    }
+  </style>
 </head>
 <body>
-  <div class="container">
-    <h1>LinkedIn Semantic Finder</h1>
-    
-    <div class="form-group">
-      <label for="apiKey">OpenAI API Key</label>
-      <input 
-        type="password" 
-        id="apiKey" 
-        placeholder="sk-..." 
-        autocomplete="off"
-      >
-    </div>
-    
-    <button id="saveBtn" class="save-btn">Save Key</button>
-    
-    <div id="statusMessage" class="status-message hidden">
-      ✓ Saved!
-    </div>
+  <div class="header">
+    <h1>🔍 LinkedIn Semantic Finder</h1>
+    <p>Configure your OpenAI API key</p>
   </div>
-  
+
+  <div class="form-group">
+    <label for="apiKey">OpenAI API Key</label>
+    <input 
+      type="password" 
+      id="apiKey" 
+      placeholder="sk-..." 
+      autocomplete="off"
+    />
+    <div class="hint">Your API key is stored locally and never shared</div>
+  </div>
+
+  <button id="saveBtn">Save API Key</button>
+
+  <div id="status" class="status"></div>
+
+  <div class="footer">
+    Version 1.0
+  </div>
+
   <script src="popup.js"></script>
 </body>
 </html>

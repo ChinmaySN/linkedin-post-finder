@@ -1,42 +1,59 @@
-// popup.js - Handle API key storage in Chrome extension
+// LinkedIn Semantic Finder - Popup Script
 
-const apiKeyInput = document.getElementById('apiKey');
-const saveBtn = document.getElementById('saveBtn');
-const statusMessage = document.getElementById('statusMessage');
+document.addEventListener('DOMContentLoaded', async () => {
+  const apiKeyInput = document.getElementById('apiKey');
+  const saveBtn = document.getElementById('saveBtn');
+  const statusDiv = document.getElementById('status');
 
-// Load existing API key on popup open
-document.addEventListener('DOMContentLoaded', () => {
-  chrome.storage.local.get(['openaiApiKey'], (result) => {
-    if (result.openaiApiKey) {
-      apiKeyInput.value = result.openaiApiKey;
+  // Load existing API key
+  try {
+    const result = await chrome.storage.local.get(['openai_api_key']);
+    if (result.openai_api_key) {
+      apiKeyInput.value = result.openai_api_key;
+      showStatus('API key loaded', 'success');
+    }
+  } catch (error) {
+    console.error('Error loading API key:', error);
+  }
+
+  // Save API key
+  saveBtn.addEventListener('click', async () => {
+    const apiKey = apiKeyInput.value.trim();
+
+    if (!apiKey) {
+      showStatus('Please enter an API key', 'error');
+      return;
+    }
+
+    if (!apiKey.startsWith('sk-')) {
+      showStatus('Invalid API key format. Should start with "sk-"', 'error');
+      return;
+    }
+
+    try {
+      await chrome.storage.local.set({ openai_api_key: apiKey });
+      showStatus('API key saved successfully! ✓', 'success');
+    } catch (error) {
+      console.error('Error saving API key:', error);
+      showStatus('Failed to save API key', 'error');
     }
   });
-});
 
-// Save API key when button is clicked
-saveBtn.addEventListener('click', () => {
-  const apiKey = apiKeyInput.value.trim();
-  
-  if (!apiKey) {
-    alert('Please enter an API key');
-    return;
-  }
-  
-  // Save to chrome.storage.local
-  chrome.storage.local.set({ openaiApiKey: apiKey }, () => {
-    // Show success message
-    statusMessage.classList.remove('hidden');
-    
-    // Hide message after 2 seconds
-    setTimeout(() => {
-      statusMessage.classList.add('hidden');
-    }, 2000);
+  // Handle Enter key
+  apiKeyInput.addEventListener('keypress', (e) => {
+    if (e.key === 'Enter') {
+      saveBtn.click();
+    }
   });
-});
 
-// Allow Enter key to save
-apiKeyInput.addEventListener('keypress', (e) => {
-  if (e.key === 'Enter') {
-    saveBtn.click();
+  function showStatus(message, type) {
+    statusDiv.textContent = message;
+    statusDiv.className = `status ${type}`;
+    
+    if (type === 'success') {
+      setTimeout(() => {
+        statusDiv.className = 'status';
+      }, 3000);
+    }
   }
 });
