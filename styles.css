@@ -109,7 +109,7 @@ input[type="password"]::placeholder {
   width: 100% !important;
   max-width: 100% !important;
   box-sizing: border-box !important;
-  margin: 0 0 8px 0 !important;
+  margin: 0 0 12px 0 !important;
   padding: 12px !important;
   
   /* Native LinkedIn Card Appearance */

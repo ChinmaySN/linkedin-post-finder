@@ -1,35 +1,24 @@
 // content.js - LinkedIn Semantic Finder Content Script
-// Injects search bar into LinkedIn profile pages, anchored to Activity section
+// Injects search bar into LinkedIn recent activity pages
 
 let lastUrl = location.href;
 
 // Function to check if we're on the recent activity page
-function isProfilePage() {
-  return location.href.includes('/recent-activity/all/');
+function isRecentActivityPage() {
+  return location.href.includes('/recent-activity/');
 }
 
-// Function to find the Activity section by text content
-function findActivitySection() {
-  // Get all sections on the page
-  const sections = Array.from(document.querySelectorAll('section'));
-  
-  // Find section containing "Activity" text in h2, h3, or span
-  for (const section of sections) {
-    const headings = section.querySelectorAll('h2, h3, span, div[class*="headline"]');
-    for (const heading of headings) {
-      const text = heading.textContent.trim();
-      if (text === 'Activity' || text.includes('Activity')) {
-        console.log('[LinkedIn Semantic Finder] Found Activity section');
-        return section;
-      }
-    }
+// Function to remove the search bar (cleanup)
+function removeSearchBar() {
+  const container = document.getElementById('semantic-search-container');
+  if (container) {
+    container.remove();
+    console.log('[LinkedIn Semantic Finder] Search bar removed');
   }
-  
-  return null;
 }
 
 // Function to create and inject the search bar
-function injectSearchBar(activitySection) {
+function injectSearchBar(targetElement) {
   // Check if search bar already exists
   if (document.getElementById('semantic-search-container')) {
     return;
@@ -69,16 +58,16 @@ function injectSearchBar(activitySection) {
   requestAnimationFrame(() => {
     try {
       // Double-check the element is still valid and in DOM
-      if (activitySection && activitySection.parentElement && document.body.contains(activitySection)) {
-        // Insert the container BEFORE the Activity section
-        activitySection.parentElement.insertBefore(container, activitySection);
+      if (targetElement && document.body.contains(targetElement)) {
+        // Prepend the container to the main column (top of the feed)
+        targetElement.insertBefore(container, targetElement.firstChild);
         
         // Attach event listener after insertion
         setTimeout(() => {
           attachEventListeners();
         }, 100);
         
-        console.log('[LinkedIn Semantic Finder] Search bar injected successfully');
+        console.log('[LinkedIn Semantic Finder] Search bar injected at top of feed');
       }
     } catch (error) {
       console.warn('[LinkedIn Semantic Finder] Injection error:', error);
@@ -88,8 +77,10 @@ function injectSearchBar(activitySection) {
 
 // Main function to attempt injection
 function tryInjectSearchBar() {
-  // Only proceed if on a profile or company page
-  if (!isProfilePage()) {
+  // Only proceed if on recent activity page
+  if (!isRecentActivityPage()) {
+    // Clean up if we navigated away
+    removeSearchBar();
     return;
   }
   
@@ -98,13 +89,14 @@ function tryInjectSearchBar() {
     return;
   }
   
-  // Find the Activity section
-  const activitySection = findActivitySection();
+  // Find the main layout column
+  const mainColumn = document.querySelector('.scaffold-layout__main');
   
-  if (activitySection) {
-    injectSearchBar(activitySection);
+  if (mainColumn) {
+    console.log('[LinkedIn Semantic Finder] Found main layout column');
+    injectSearchBar(mainColumn);
   } else {
-    console.log('[LinkedIn Semantic Finder] Activity section not found yet');
+    console.log('[LinkedIn Semantic Finder] Main layout column not found yet');
   }
 }
 
@@ -115,11 +107,19 @@ const observer = new MutationObserver(() => {
     lastUrl = location.href;
     console.log('[LinkedIn Semantic Finder] URL changed to:', lastUrl);
     
+    // If we're leaving the activity page, cleanup
+    if (!isRecentActivityPage()) {
+      removeSearchBar();
+      return;
+    }
+    
     // Longer delay to let LinkedIn and React finish rendering
     setTimeout(tryInjectSearchBar, 1500);
   } else {
-    // Even without URL change, try to inject if Activity section appears
-    tryInjectSearchBar();
+    // Even without URL change, try to inject if on activity page
+    if (isRecentActivityPage()) {
+      tryInjectSearchBar();
+    }
   }
 });
 
