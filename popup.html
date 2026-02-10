@@ -70,6 +70,38 @@
       margin-top: 4px;
     }
 
+    .hint a {
+      color: #0a66c2;
+      text-decoration: none;
+    }
+
+    .hint a:hover {
+      text-decoration: underline;
+    }
+
+    .provider-selector {
+      display: flex;
+      gap: 16px;
+      margin-top: 8px;
+    }
+
+    .radio-label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      font-size: 14px;
+      color: #333;
+    }
+
+    .radio-label input[type="radio"] {
+      cursor: pointer;
+    }
+
+    .radio-label span {
+      user-select: none;
+    }
+
     button {
       width: 100%;
       padding: 10px;
@@ -125,10 +157,24 @@
 <body>
   <div class="header">
     <h1>🔍 LinkedIn Semantic Finder</h1>
-    <p>Configure your Gemini API key</p>
+    <p>Configure your AI provider</p>
   </div>
 
   <div class="form-group">
+    <label>AI Provider</label>
+    <div class="provider-selector">
+      <label class="radio-label">
+        <input type="radio" name="provider" value="gemini" id="provider-gemini" checked>
+        <span>Google Gemini</span>
+      </label>
+      <label class="radio-label">
+        <input type="radio" name="provider" value="openai" id="provider-openai">
+        <span>OpenAI</span>
+      </label>
+    </div>
+  </div>
+
+  <div class="form-group" id="gemini-section">
     <label for="gemini-api-key">Gemini API Key</label>
     <input 
       type="password" 
@@ -136,10 +182,21 @@
       placeholder="AIza..." 
       autocomplete="off"
     />
-    <div class="hint">Your API key is stored locally and never shared</div>
+    <div class="hint">Get your key from <a href="https://aistudio.google.com/app/apikey" target="_blank">Google AI Studio</a></div>
   </div>
 
-  <button id="saveBtn">Save API Key</button>
+  <div class="form-group" id="openai-section" style="display: none;">
+    <label for="openai-api-key">OpenAI API Key</label>
+    <input 
+      type="password" 
+      id="openai-api-key" 
+      placeholder="sk-..." 
+      autocomplete="off"
+    />
+    <div class="hint">Get your key from <a href="https://platform.openai.com/api-keys" target="_blank">OpenAI Platform</a></div>
+  </div>
+
+  <button id="saveBtn">Save Settings</button>
 
   <div id="status" class="status"></div>
 

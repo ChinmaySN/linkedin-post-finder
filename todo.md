@@ -104,5 +104,3 @@ npm run build
 # load unpacked extension from the build output
 # (chrome://extensions → Load unpacked → select dist/)
 ```
-
-If you want, I can scaffold the minimal MV3 files (`manifest.json`, popup, background) next.

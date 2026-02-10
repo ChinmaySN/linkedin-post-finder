@@ -1,5 +1,5 @@
 // LinkedIn Semantic Finder - Background Service Worker
-// Handles Google Gemini 1.5 Flash API calls
+// Supports both Google Gemini 1.5 Flash and OpenAI GPT-4o-mini
 
 console.log('[Background] Service worker loaded');
 
@@ -113,6 +113,111 @@ Find the best matching post for the user's query. Return ONLY the JSON object, n
 }
 
 /**
+ * Analyze posts using OpenAI GPT-4o-mini API
+ */
+async function analyzeWithOpenAI(query, posts, apiKey) {
+  console.log('[Background] Analyzing with OpenAI GPT-4o-mini...', { query, postCount: posts.length });
+
+  try {
+    const url = 'https://api.openai.com/v1/chat/completions';
+    
+    const systemPrompt = `You are a helpful assistant that analyzes LinkedIn posts. You will receive a user query and a list of posts (each with an ID and Text content). Your job is to find the post that BEST matches the user's semantic intent.
+
+Rules:
+1. Consider semantic similarity, not just keyword matching
+2. Understand the user's intent and context
+3. Return the ID of the BEST matching post
+4. If no post matches well (confidence < 50%), return null for bestMatchId
+5. Return ONLY valid JSON without any markdown formatting or code blocks
+
+Output format (raw JSON only, no markdown):
+{
+  "bestMatchId": "urn:li:activity:..." or null,
+  "confidence": 0-100,
+  "reasoning": "brief explanation of why this post matches"
+}`;
+
+    const userPrompt = `User Query: "${query}"
+
+Posts:
+${posts.map((post, idx) => `${idx + 1}. ID: ${post.id}
+   Text: ${post.text.substring(0, 500)}${post.text.length > 500 ? '...' : ''}
+`).join('\n')}
+
+Find the best matching post for the user's query. Return ONLY the JSON object, no markdown or code blocks.`;
+
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${apiKey}`
+      },
+      body: JSON.stringify({
+        model: 'gpt-4o-mini',
+        messages: [
+          { role: 'system', content: systemPrompt },
+          { role: 'user', content: userPrompt }
+        ],
+        temperature: 0.3,
+        max_tokens: 500
+      })
+    });
+
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({}));
+      throw new Error(`OpenAI API error (${response.status}): ${errorData.error?.message || response.statusText}`);
+    }
+
+    const data = await response.json();
+    console.log('[Background] Full OpenAI response:', data);
+
+    const content = data.choices?.[0]?.message?.content;
+
+    if (!content) {
+      throw new Error('Empty response from OpenAI');
+    }
+
+    console.log('[Background] OpenAI raw text response:', content);
+
+    // Parse JSON response - remove markdown code blocks if present
+    let result;
+    try {
+      let cleanedContent = content.trim();
+      cleanedContent = cleanedContent.replace(/```json\s*/gi, '');
+      cleanedContent = cleanedContent.replace(/```\s*/g, '');
+      cleanedContent = cleanedContent.trim();
+
+      console.log('[Background] Cleaned content:', cleanedContent);
+
+      const jsonMatch = cleanedContent.match(/\{[\s\S]*\}/);
+      if (jsonMatch) {
+        result = JSON.parse(jsonMatch[0]);
+      } else {
+        result = JSON.parse(cleanedContent);
+      }
+    } catch (parseError) {
+      console.error('[Background] Parse error:', parseError);
+      console.error('[Background] Failed content:', content);
+      throw new Error(`Failed to parse OpenAI response: ${parseError.message}`);
+    }
+
+    console.log('[Background] Parsed result:', result);
+
+    return {
+      success: true,
+      result: result
+    };
+
+  } catch (error) {
+    console.error('[Background] Error calling OpenAI:', error);
+    return {
+      success: false,
+      error: error.message
+    };
+  }
+}
+
+/**
  * Message listener
  */
 chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
@@ -122,16 +227,29 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
     // Handle async response
     (async () => {
       try {
-        // Get API key from storage
-        const storage = await chrome.storage.local.get(['geminiApiKey']);
-        const apiKey = storage.geminiApiKey;
-
-        if (!apiKey) {
-          sendResponse({
-            success: false,
-            error: 'API Key missing. Please set it in the extension popup.'
-          });
-          return;
+        // Get settings from storage
+        const storage = await chrome.storage.local.get(['geminiApiKey', 'openaiApiKey', 'aiProvider']);
+        const provider = storage.aiProvider || 'gemini';
+        
+        let apiKey;
+        if (provider === 'openai') {
+          apiKey = storage.openaiApiKey;
+          if (!apiKey) {
+            sendResponse({
+              success: false,
+              error: 'OpenAI API Key missing. Please set it in the extension popup.'
+            });
+            return;
+          }
+        } else {
+          apiKey = storage.geminiApiKey;
+          if (!apiKey) {
+            sendResponse({
+              success: false,
+              error: 'Gemini API Key missing. Please set it in the extension popup.'
+            });
+            return;
+          }
         }
 
         const { query, posts } = request.payload;
@@ -144,8 +262,16 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
           return;
         }
 
-        // Call Gemini
-        const result = await analyzePosts(query, posts, apiKey);
+        // Call appropriate API based on provider
+        let result;
+        if (provider === 'openai') {
+          console.log('[Background] Using OpenAI provider');
+          result = await analyzeWithOpenAI(query, posts, apiKey);
+        } else {
+          console.log('[Background] Using Gemini provider');
+          result = await analyzePosts(query, posts, apiKey);
+        }
+        
         sendResponse(result);
 
       } catch (error) {
