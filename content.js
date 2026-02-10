@@ -64,6 +64,9 @@ function injectSearchBar(activitySection) {
   // Insert the container BEFORE the Activity section
   activitySection.parentElement.insertBefore(container, activitySection);
   
+  // Attach event listener to the Find Post button
+  attachEventListeners();
+  
   console.log('[LinkedIn Semantic Finder] Search bar injected successfully');
 }
 
@@ -123,3 +126,208 @@ if (document.readyState === 'loading') {
 }
 
 console.log('[LinkedIn Semantic Finder] Content script loaded');
+
+// ============================================
+// DATA COLLECTION & SCRAPING LOGIC
+// ============================================
+
+let isScanning = false;
+
+// Attach event listeners to the search bar elements
+function attachEventListeners() {
+  const findBtn = document.getElementById('semantic-find-btn');
+  if (findBtn) {
+    findBtn.addEventListener('click', handleFindPostClick);
+    console.log('[LinkedIn Semantic Finder] Event listeners attached');
+  }
+}
+
+// Handle "Find Post" button click
+async function handleFindPostClick() {
+  if (isScanning) {
+    console.log('[LinkedIn Semantic Finder] Already scanning...');
+    return;
+  }
+  
+  const rangeSelect = document.getElementById('semantic-search-range');
+  const maxPosts = parseInt(rangeSelect?.value || '10', 10);
+  
+  console.log(`[LinkedIn Semantic Finder] Starting scan for ${maxPosts} posts...`);
+  
+  // Update button state
+  const findBtn = document.getElementById('semantic-find-btn');
+  const originalText = findBtn.textContent;
+  findBtn.textContent = 'Scanning...';
+  findBtn.disabled = true;
+  
+  isScanning = true;
+  
+  try {
+    const posts = await scrapeFeed(maxPosts);
+    console.log(`[LinkedIn Semantic Finder] Scraped ${posts.length} posts:`);
+    console.log(JSON.stringify(posts, null, 2));
+  } catch (error) {
+    console.error('[LinkedIn Semantic Finder] Error during scraping:', error);
+  } finally {
+    // Restore button state
+    findBtn.textContent = originalText;
+    findBtn.disabled = false;
+    isScanning = false;
+  }
+}
+
+// Main scraping function - scrolls and extracts posts
+async function scrapeFeed(maxPosts) {
+  const scrapedPosts = [];
+  const seenIds = new Set();
+  let scrollAttempts = 0;
+  let noNewPostsCount = 0;
+  const maxScrollAttempts = 5;
+  
+  while (scrapedPosts.length < maxPosts && noNewPostsCount < maxScrollAttempts) {
+    // Extract posts from current view
+    const currentPosts = extractPostsFromDOM();
+    
+    let newPostsFound = 0;
+    for (const post of currentPosts) {
+      if (!seenIds.has(post.id) && scrapedPosts.length < maxPosts) {
+        seenIds.add(post.id);
+        scrapedPosts.push(post);
+        newPostsFound++;
+      }
+    }
+    
+    console.log(`[LinkedIn Semantic Finder] Scroll ${scrollAttempts + 1}: Found ${newPostsFound} new posts (Total: ${scrapedPosts.length}/${maxPosts})`);
+    
+    // Check if we found new posts
+    if (newPostsFound === 0) {
+      noNewPostsCount++;
+    } else {
+      noNewPostsCount = 0; // Reset counter
+    }
+    
+    // Stop if we have enough posts
+    if (scrapedPosts.length >= maxPosts) {
+      break;
+    }
+    
+    // Scroll to load more posts
+    window.scrollTo(0, document.body.scrollHeight);
+    scrollAttempts++;
+    
+    // Random delay to simulate human behavior (2-4 seconds)
+    const delay = 2000 + Math.random() * 2000;
+    await sleep(delay);
+  }
+  
+  return scrapedPosts;
+}
+
+// Extract posts from the current DOM
+function extractPostsFromDOM() {
+  const posts = [];
+  
+  // LinkedIn post selectors (multiple patterns for robustness)
+  const postSelectors = [
+    '.feed-shared-update-v2',
+    '.occludable-update',
+    '[data-urn*="activity"]'
+  ];
+  
+  let postElements = [];
+  for (const selector of postSelectors) {
+    const elements = document.querySelectorAll(selector);
+    if (elements.length > 0) {
+      postElements = Array.from(elements);
+      break;
+    }
+  }
+  
+  for (const postElement of postElements) {
+    try {
+      // Skip promoted posts
+      const postText = postElement.textContent || '';
+      if (postText.includes('Promoted') || postText.includes('Sponsored')) {
+        continue;
+      }
+      
+      // Extract post ID from data-urn attribute
+      const postId = extractPostId(postElement);
+      if (!postId) continue;
+      
+      // Extract post text content
+      const text = extractPostText(postElement);
+      if (!text || text.trim().length === 0) continue;
+      
+      posts.push({
+        id: postId,
+        text: text.trim()
+      });
+    } catch (error) {
+      console.warn('[LinkedIn Semantic Finder] Error extracting post:', error);
+    }
+  }
+  
+  return posts;
+}
+
+// Extract post ID from element
+function extractPostId(element) {
+  // Try data-urn attribute
+  const dataUrn = element.getAttribute('data-urn');
+  if (dataUrn) {
+    return dataUrn;
+  }
+  
+  // Try finding urn in child elements
+  const urnElement = element.querySelector('[data-urn]');
+  if (urnElement) {
+    return urnElement.getAttribute('data-urn');
+  }
+  
+  // Fallback: use a unique identifier from the element
+  const id = element.getAttribute('id') || element.getAttribute('data-id');
+  if (id) {
+    return id;
+  }
+  
+  return null;
+}
+
+// Extract post text content
+function extractPostText(element) {
+  // Common LinkedIn post text selectors
+  const textSelectors = [
+    '.feed-shared-update-v2__description',
+    '.update-components-text',
+    '.feed-shared-text',
+    '.feed-shared-inline-show-more-text',
+    '[data-test-id="main-feed-activity-card__commentary"]',
+    '.feed-shared-update-v2__commentary'
+  ];
+  
+  for (const selector of textSelectors) {
+    const textElement = element.querySelector(selector);
+    if (textElement) {
+      // Get visible text and clean up whitespace
+      let text = textElement.textContent || textElement.innerText || '';
+      
+      // Remove excessive whitespace
+      text = text.replace(/\s+/g, ' ').trim();
+      
+      // Remove "see more" / "see less" text
+      text = text.replace(/…see more$/i, '').replace(/see less$/i, '').trim();
+      
+      if (text.length > 0) {
+        return text;
+      }
+    }
+  }
+  
+  return '';
+}
+
+// Sleep utility function
+function sleep(ms) {
+  return new Promise(resolve => setTimeout(resolve, ms));
+}
