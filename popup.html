@@ -157,43 +157,18 @@
 <body>
   <div class="header">
     <h1>🔍 LinkedIn Semantic Finder</h1>
-    <p>Configure your AI provider</p>
+    <p>Configure your OpenRouter API</p>
   </div>
 
   <div class="form-group">
-    <label>AI Provider</label>
-    <div class="provider-selector">
-      <label class="radio-label">
-        <input type="radio" name="provider" value="gemini" id="provider-gemini" checked>
-        <span>Google Gemini</span>
-      </label>
-      <label class="radio-label">
-        <input type="radio" name="provider" value="openai" id="provider-openai">
-        <span>OpenAI</span>
-      </label>
-    </div>
-  </div>
-
-  <div class="form-group" id="gemini-section">
-    <label for="gemini-api-key">Gemini API Key</label>
+    <label for="openrouter-api-key">OpenRouter API Key</label>
     <input 
       type="password" 
-      id="gemini-api-key" 
-      placeholder="AIza..." 
+      id="openrouter-api-key" 
+      placeholder="sk-or-v1-..." 
       autocomplete="off"
     />
-    <div class="hint">Get your key from <a href="https://aistudio.google.com/app/apikey" target="_blank">Google AI Studio</a></div>
-  </div>
-
-  <div class="form-group" id="openai-section" style="display: none;">
-    <label for="openai-api-key">OpenAI API Key</label>
-    <input 
-      type="password" 
-      id="openai-api-key" 
-      placeholder="sk-..." 
-      autocomplete="off"
-    />
-    <div class="hint">Get your key from <a href="https://platform.openai.com/api-keys" target="_blank">OpenAI Platform</a></div>
+    <div class="hint">Get your free key from <a href="https://openrouter.ai/keys" target="_blank">OpenRouter</a> (Free Gemma 3 access)</div>
   </div>
 
   <button id="saveBtn">Save Settings</button>
