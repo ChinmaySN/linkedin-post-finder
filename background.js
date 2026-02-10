@@ -1,18 +1,53 @@
 // LinkedIn Semantic Finder - Background Service Worker
-// Uses OpenRouter API with free Google Gemma 3 model
+// Uses OpenRouter API with free Gemini 2.0 models (with retry logic)
 
 console.log('[Background] Service worker loaded');
 
+// Primary and backup models
+const PRIMARY_MODEL = 'google/gemini-2.0-flash-exp:free';
+const BACKUP_MODEL = 'google/gemini-2.0-flash-lite-preview-02-05:free';
+
 /**
- * Analyze posts using OpenRouter API (Google Gemma 3)
+ * Helper function to call OpenRouter API with a specific model
+ */
+async function callOpenRouter(modelId, messages, apiKey) {
+  console.log(`[Background] Calling OpenRouter with model: ${modelId}`);
+  
+  const url = 'https://openrouter.ai/api/v1/chat/completions';
+  
+  const response = await fetch(url, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${apiKey}`,
+      'HTTP-Referer': 'https://linkedin-semantic-finder.com',
+      'X-Title': 'LinkedIn Semantic Finder'
+    },
+    body: JSON.stringify({
+      model: modelId,
+      messages: messages,
+      temperature: 0.3,
+      max_tokens: 500
+    })
+  });
+
+  return response;
+}
+
+/**
+ * Sleep utility for retry delays
+ */
+function sleep(ms) {
+  return new Promise(resolve => setTimeout(resolve, ms));
+}
+
+/**
+ * Analyze posts using OpenRouter API with retry logic
  */
 async function analyzePosts(query, posts, apiKey) {
-  console.log('[Background] Analyzing with OpenRouter (Gemma 3)...', { query, postCount: posts.length });
+  console.log('[Background] Analyzing posts...', { query, postCount: posts.length });
 
-  try {
-    const url = 'https://openrouter.ai/api/v1/chat/completions';
-    
-    const systemPrompt = `You are a search assistant that analyzes LinkedIn posts. You will receive a user query and a list of posts (each with an ID and Text content). Your job is to find the post that BEST matches the user's semantic intent.
+  const systemPrompt = `You are a search assistant that analyzes LinkedIn posts. You will receive a user query and a list of posts (each with an ID and Text content). Your job is to find the post that BEST matches the user's semantic intent.
 
 Rules:
 1. Consider semantic similarity, not just keyword matching
@@ -28,7 +63,7 @@ Output format (raw JSON only, no markdown):
   "reasoning": "brief explanation of why this post matches"
 }`;
 
-    const userPrompt = `User Query: "${query}"
+  const userPrompt = `User Query: "${query}"
 
 Posts:
 ${posts.map((post, idx) => `${idx + 1}. ID: ${post.id}
@@ -37,30 +72,52 @@ ${posts.map((post, idx) => `${idx + 1}. ID: ${post.id}
 
 Find the best matching post for the user's query. Return ONLY the JSON object, no markdown or code blocks.`;
 
-    const response = await fetch(url, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${apiKey}`,
-        'HTTP-Referer': 'https://linkedin-semantic-finder.com',
-        'X-Title': 'LinkedIn Semantic Finder'
-      },
-      body: JSON.stringify({
-        model: 'google/gemma-3-27b-it:free',
-        messages: [
-          { role: 'system', content: systemPrompt },
-          { role: 'user', content: userPrompt }
-        ],
-        temperature: 0.3,
-        max_tokens: 500
-      })
-    });
+  const messages = [
+    { role: 'system', content: systemPrompt },
+    { role: 'user', content: userPrompt }
+  ];
 
+  try {
+    // Attempt 1: Try primary model
+    console.log('[Background] Attempt 1: Primary model');
+    let response = await callOpenRouter(PRIMARY_MODEL, messages, apiKey);
+    
+    // Check for rate limit or server errors
+    if (response.status === 429 || response.status >= 500) {
+      console.warn(`[Background] Got ${response.status}, waiting 3 seconds before retry...`);
+      await sleep(3000);
+      
+      // Attempt 2: Retry primary model
+      console.log('[Background] Attempt 2: Retry primary model');
+      response = await callOpenRouter(PRIMARY_MODEL, messages, apiKey);
+      
+      // If still failing, try backup model
+      if (response.status === 429 || response.status >= 500) {
+        console.warn(`[Background] Primary model still failing, switching to backup model...`);
+        await sleep(3000);
+        
+        // Attempt 3: Try backup model
+        console.log('[Background] Attempt 3: Backup model');
+        response = await callOpenRouter(BACKUP_MODEL, messages, apiKey);
+      }
+    }
+
+    // Final check: Did we succeed?
     if (!response.ok) {
       const errorData = await response.json().catch(() => ({}));
+      console.error('[Background] All attempts failed:', {
+        status: response.status,
+        error: errorData
+      });
+      
+      if (response.status === 429) {
+        throw new Error('AI models are busy. Please wait 10 seconds and try again.');
+      }
+      
       throw new Error(`OpenRouter API error (${response.status}): ${errorData.error?.message || response.statusText}`);
     }
 
+    // Parse successful response
     const data = await response.json();
     console.log('[Background] Full OpenRouter response:', data);
 
