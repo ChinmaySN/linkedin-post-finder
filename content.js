@@ -125,6 +125,53 @@
   }
 
   /**
+   * Highlight the matching post on the page
+   */
+  function highlightPost(postId) {
+    console.log(`[Highlighter] Attempting to highlight post: ${postId}`);
+    
+    // Find the post element by ID
+    const postElement = document.querySelector(`[data-urn="${postId}"]`) ||
+                       document.querySelector(`[data-id="${postId}"]`);
+    
+    if (postElement) {
+      // Add highlight styling
+      postElement.style.border = '3px solid #0a66c2';
+      postElement.style.backgroundColor = '#f3f6f8';
+      postElement.style.borderRadius = '8px';
+      postElement.style.transition = 'all 0.3s ease';
+      
+      // Scroll to the post
+      postElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      
+      console.log('[Highlighter] ✅ Post highlighted successfully');
+      
+      // Add a badge
+      const badge = document.createElement('div');
+      badge.style.cssText = `
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        background: #0a66c2;
+        color: white;
+        padding: 4px 12px;
+        border-radius: 16px;
+        font-weight: 600;
+        font-size: 12px;
+        z-index: 1000;
+      `;
+      badge.textContent = '🎯 Best Match';
+      
+      if (postElement.style.position !== 'relative') {
+        postElement.style.position = 'relative';
+      }
+      postElement.prepend(badge);
+    } else {
+      console.warn('[Highlighter] ⚠️ Could not find post element to highlight');
+    }
+  }
+
+  /**
    * Create the search bar UI
    */
   function createSearchBar() {
@@ -180,8 +227,59 @@
         console.log(JSON.stringify(posts, null, 2));
         console.log('[Scraper] =====================');
         
-        // TODO: Send posts + query to OpenAI for semantic search
-        alert(`Scraped ${posts.length} posts!\n\nQuery: "${query}"\n\nCheck the Console (F12) to see the extracted data.`);
+        if (posts.length === 0) {
+          alert('No posts found to analyze. Try scrolling down manually first.');
+          return;
+        }
+
+        // Update button for AI analysis
+        button.textContent = 'Analyzing...';
+        console.log('[AI] Sending posts to OpenAI for analysis...');
+
+        // Send to background script for AI analysis
+        chrome.runtime.sendMessage({
+          action: 'ANALYZE_POSTS',
+          payload: {
+            query: query,
+            posts: posts
+          }
+        }, (response) => {
+          console.log('[AI] Response received:', response);
+
+          if (chrome.runtime.lastError) {
+            console.error('[AI] Runtime error:', chrome.runtime.lastError);
+            alert('Error communicating with background script: ' + chrome.runtime.lastError.message);
+            return;
+          }
+
+          if (!response) {
+            console.error('[AI] Empty response from background');
+            alert('No response from AI service. Check the console for errors.');
+            return;
+          }
+
+          if (!response.success) {
+            console.error('[AI] Error from background:', response.error);
+            alert(`AI Analysis Error: ${response.error}`);
+            return;
+          }
+
+          // Handle successful AI response
+          const { bestMatchId, confidence, reasoning } = response.result;
+
+          console.log('[AI Match] ===== RESULT =====');
+          console.log(`Best Match ID: ${bestMatchId}`);
+          console.log(`Confidence: ${confidence}%`);
+          console.log(`Reasoning: ${reasoning}`);
+          console.log('[AI Match] ==================');
+
+          if (bestMatchId) {
+            highlightPost(bestMatchId);
+            alert(`✅ Found a match!\n\nConfidence: ${confidence}%\n\nReason: ${reasoning}\n\nThe post has been highlighted on the page.`);
+          } else {
+            alert(`❌ No matching post found.\n\nReason: ${reasoning}\n\nTry a different search query or increase the number of posts to scan.`);
+          }
+        });
         
       } catch (error) {
         console.error('[Scraper] Error during scraping:', error);
