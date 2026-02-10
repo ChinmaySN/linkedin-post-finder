@@ -1,28 +1,24 @@
 // LinkedIn Semantic Finder - Background Service Worker
-// Uses OpenRouter API with free Llama 3.3 70B model
+// Uses GitHub Models API with free AI models
 
 console.log('[Background] Service worker loaded');
 
-// Using single reliable model (no backup to avoid 404 errors)
-// If this model is unavailable, check https://openrouter.ai/models for free alternatives
-// Popular free models: meta-llama/llama-3.3-70b-instruct:free, mistralai/mistral-7b-instruct:free
-const MODEL = 'meta-llama/llama-3.3-70b-instruct:free';
+// GitHub Models - Available free models
+// gpt-4o, gpt-4o-mini, Meta-Llama-3.1-70B-Instruct, Phi-3-medium-128k-instruct
+const MODEL = 'gpt-4o-mini';
+const GITHUB_API_ENDPOINT = 'https://models.inference.ai.azure.com/chat/completions';
 
 /**
- * Helper function to call OpenRouter API with a specific model
+ * Helper function to call GitHub Models API
  */
-async function callOpenRouter(modelId, messages, apiKey) {
-  console.log(`[Background] Calling OpenRouter with model: ${modelId}`);
+async function callGitHubModels(modelId, messages, apiKey) {
+  console.log(`[Background] Calling GitHub Models with: ${modelId}`);
   
-  const url = 'https://openrouter.ai/api/v1/chat/completions';
-  
-  const response = await fetch(url, {
+  const response = await fetch(GITHUB_API_ENDPOINT, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
-      'Authorization': `Bearer ${apiKey}`,
-      'HTTP-Referer': 'https://linkedin-semantic-finder.com',
-      'X-Title': 'LinkedIn Semantic Finder'
+      'Authorization': `Bearer ${apiKey}`
     },
     body: JSON.stringify({
       model: modelId,
@@ -43,10 +39,10 @@ function sleep(ms) {
 }
 
 /**
- * Analyze posts using OpenRouter API with retry logic
+ * Analyze posts using GitHub Models API
  */
 async function analyzePosts(query, posts, apiKey) {
-  console.log('[Background] Analyzing posts...', { query, postCount: posts.length });
+  console.log('[Background] Analyzing posts with GitHub Models...', { query, postCount: posts.length });
 
   const systemPrompt = `You are a search assistant that analyzes LinkedIn posts. You will receive a user query and a list of posts (each with an ID and Text content). Your job is to find the post that BEST matches the user's semantic intent.
 
@@ -79,27 +75,34 @@ Find the best matching post for the user's query. Return ONLY the JSON object, n
   ];
 
   try {
-    // Attempt 1: Try model
-    console.log('[Background] Calling model:', MODEL);
-    let response = await callOpenRouter(MODEL, messages, apiKey);
+    // Call GitHub Models API
+    console.log('[Background] Calling GitHub Models with:', MODEL);
+    let response = await callGitHubModels(MODEL, messages, apiKey);
+    
+    // Handle 401: Invalid token
+    if (response.status === 401) {
+      const errorData = await response.json().catch(() => ({}));
+      console.error('[Background] Authentication failed (401):', errorData);
+      throw new Error('Invalid GitHub token. Please check your token in the extension popup.');
+    }
     
     // Handle 404: Model doesn't exist, no point retrying
     if (response.status === 404) {
       const errorData = await response.json().catch(() => ({}));
       console.error('[Background] Model not found (404):', errorData);
-      throw new Error(`Model "${MODEL}" not available on OpenRouter. Check https://openrouter.ai/models for available free models.`);
+      throw new Error(`Model "${MODEL}" not available. Try: gpt-4o-mini, gpt-4o, or Meta-Llama-3.1-70B-Instruct`);
     }
     
     // Check for rate limit or server errors (can retry these)
     if (response.status === 429 || response.status >= 500) {
       const errorData = await response.json().catch(() => ({}));
-      console.warn(`[Background] Model temporarily unavailable (${response.status}):`, errorData);
+      console.warn(`[Background] GitHub Models temporarily unavailable (${response.status}):`, errorData);
       console.warn('[Background] Waiting 5 seconds before retry...');
       await sleep(5000);  // Increased to 5 seconds
       
       // Attempt 2: Retry once
       console.log('[Background] Retry attempt...');
-      response = await callOpenRouter(MODEL, messages, apiKey);
+      response = await callGitHubModels(MODEL, messages, apiKey);
     }
 
     // Final check: Did we succeed?
@@ -114,12 +117,12 @@ Find the best matching post for the user's query. Return ONLY the JSON object, n
         throw new Error('AI models are busy. Please wait 10 seconds and try again.');
       }
       
-      throw new Error(`OpenRouter API error (${response.status}): ${errorData.error?.message || response.statusText}`);
+      throw new Error(`GitHub Models API error (${response.status}): ${errorData.error?.message || response.statusText}`);
     }
 
     // Parse successful response
     const data = await response.json();
-    console.log('[Background] Full OpenRouter response:', data);
+    console.log('[Background] Full GitHub Models response:', data);
     console.log('[Background] Response structure check:', {
       hasChoices: !!data.choices,
       choicesLength: data.choices?.length,
@@ -145,10 +148,10 @@ Find the best matching post for the user's query. Return ONLY the JSON object, n
 
     if (!content) {
       console.error('[Background] Could not find content in response. Full data:', JSON.stringify(data, null, 2));
-      throw new Error('Empty response from OpenRouter. Check console for full response data.');
+      throw new Error('Empty response from GitHub Models. Check console for full response data.');
     }
 
-    console.log('[Background] OpenRouter raw text response:', content);
+    console.log('[Background] GitHub Models raw text response:', content);
 
     // Parse JSON response - remove markdown code blocks if present
     let result;
@@ -182,7 +185,7 @@ Find the best matching post for the user's query. Return ONLY the JSON object, n
     };
 
   } catch (error) {
-    console.error('[Background] Error calling OpenRouter:', error);
+    console.error('[Background] Error calling GitHub Models:', error);
     return {
       success: false,
       error: error.message
@@ -200,14 +203,14 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
     // Handle async response
     (async () => {
       try {
-        // Get API key from storage
-        const storage = await chrome.storage.local.get(['openrouterApiKey']);
-        const apiKey = storage.openrouterApiKey;
+        // Get GitHub token from storage
+        const storage = await chrome.storage.local.get(['githubApiKey']);
+        const apiKey = storage.githubApiKey;
 
         if (!apiKey) {
           sendResponse({
             success: false,
-            error: 'OpenRouter API Key missing. Please set it in the extension popup.'
+            error: 'GitHub token missing. Please set it in the extension popup.'
           });
           return;
         }
@@ -222,7 +225,7 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
           return;
         }
 
-        // Call OpenRouter
+        // Call GitHub Models
         const result = await analyzePosts(query, posts, apiKey);
         sendResponse(result);
 

@@ -1,19 +1,19 @@
 // LinkedIn Semantic Finder - Popup Script
 
 document.addEventListener('DOMContentLoaded', async () => {
-  const apiKeyInput = document.getElementById('openrouter-api-key');
+  const apiKeyInput = document.getElementById('github-api-key');
   const saveBtn = document.getElementById('saveBtn');
   const statusDiv = document.getElementById('status');
 
   // Load existing API key
   try {
-    const result = await chrome.storage.local.get(['openrouterApiKey']);
-    if (result.openrouterApiKey) {
-      apiKeyInput.value = result.openrouterApiKey;
-      showStatus('API key loaded', 'success');
+    const result = await chrome.storage.local.get(['githubApiKey']);
+    if (result.githubApiKey) {
+      apiKeyInput.value = result.githubApiKey;
+      showStatus('API token loaded', 'success');
     }
   } catch (error) {
-    console.error('Error loading API key:', error);
+    console.error('Error loading API token:', error);
   }
 
   // Save API key
@@ -21,21 +21,21 @@ document.addEventListener('DOMContentLoaded', async () => {
     const apiKey = apiKeyInput.value.trim();
 
     if (!apiKey) {
-      showStatus('Please enter an API key', 'error');
+      showStatus('Please enter a GitHub token', 'error');
       return;
     }
 
-    if (!apiKey.startsWith('sk-or-v1-')) {
-      showStatus('Invalid OpenRouter key format. Should start with "sk-or-v1-"', 'error');
+    if (!apiKey.startsWith('github_pat_')) {
+      showStatus('Invalid GitHub token format. Should start with "github_pat_"', 'error');
       return;
     }
 
     try {
-      await chrome.storage.local.set({ openrouterApiKey: apiKey });
-      showStatus('✓ API key saved! Using OpenRouter (Free Gemma 3)', 'success');
+      await chrome.storage.local.set({ githubApiKey: apiKey });
+      showStatus('✓ Token saved! Using GitHub Models (Free AI)', 'success');
     } catch (error) {
-      console.error('Error saving API key:', error);
-      showStatus('Failed to save API key', 'error');
+      console.error('Error saving token:', error);
+      showStatus('Failed to save token', 'error');
     }
   });
 
