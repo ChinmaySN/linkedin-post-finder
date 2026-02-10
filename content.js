@@ -1,15 +1,40 @@
 // content.js - LinkedIn Semantic Finder Content Script
-// Injects search bar into LinkedIn profile pages
+// Injects search bar into LinkedIn profile pages, anchored to Activity section
 
 let lastUrl = location.href;
 
-// Function to check if we're on a profile or company page
-function isProfileOrCompanyPage() {
+// Function to check if we're on a profile page
+function isProfilePage() {
   return location.href.includes('/in/') || location.href.includes('/company/');
 }
 
-// Function to inject the search bar
-function injectSearchBar(target) {
+// Function to find the Activity section by text content
+function findActivitySection() {
+  // Get all sections on the page
+  const sections = Array.from(document.querySelectorAll('section'));
+  
+  // Find section containing "Activity" text in h2, h3, or span
+  for (const section of sections) {
+    const headings = section.querySelectorAll('h2, h3, span, div[class*="headline"]');
+    for (const heading of headings) {
+      const text = heading.textContent.trim();
+      if (text === 'Activity' || text.includes('Activity')) {
+        console.log('[LinkedIn Semantic Finder] Found Activity section');
+        return section;
+      }
+    }
+  }
+  
+  return null;
+}
+
+// Function to create and inject the search bar
+function injectSearchBar(activitySection) {
+  // Check if search bar already exists
+  if (document.getElementById('semantic-search-bar')) {
+    return;
+  }
+  
   // Create the search bar container
   const searchBar = document.createElement('div');
   searchBar.id = 'semantic-search-bar';
@@ -28,16 +53,16 @@ function injectSearchBar(target) {
     <button id="semantic-find-btn">Find Post</button>
   `;
   
-  // Prepend to target (appears above the feed)
-  target.insertBefore(searchBar, target.firstChild);
+  // Insert the search bar BEFORE the Activity section
+  activitySection.parentElement.insertBefore(searchBar, activitySection);
   
-  console.log('[LinkedIn Semantic Finder] Search bar injected');
+  console.log('[LinkedIn Semantic Finder] Search bar injected successfully');
 }
 
-// Function to find the target element and inject if appropriate
+// Main function to attempt injection
 function tryInjectSearchBar() {
-  // Check if we're on a profile or company page
-  if (!isProfileOrCompanyPage()) {
+  // Only proceed if on a profile or company page
+  if (!isProfilePage()) {
     return;
   }
   
@@ -46,47 +71,32 @@ function tryInjectSearchBar() {
     return;
   }
   
-  // Try to find the main content area - LinkedIn uses multiple selectors
-  // We'll try multiple selectors as LinkedIn's DOM structure can vary
-  const selectors = [
-    '.scaffold-layout__main',
-    '.core-rail',
-    'main.scaffold-layout__main',
-    '[data-view-name="profile-main"]',
-    '.profile-main'
-  ];
+  // Find the Activity section
+  const activitySection = findActivitySection();
   
-  let targetElement = null;
-  
-  for (const selector of selectors) {
-    targetElement = document.querySelector(selector);
-    if (targetElement) {
-      console.log(`[LinkedIn Semantic Finder] Found target using selector: ${selector}`);
-      break;
-    }
-  }
-  
-  // Inject if target found
-  if (targetElement) {
-    injectSearchBar(targetElement);
+  if (activitySection) {
+    injectSearchBar(activitySection);
   } else {
-    console.log('[LinkedIn Semantic Finder] Target element not found yet');
+    console.log('[LinkedIn Semantic Finder] Activity section not found yet');
   }
 }
 
-// Observer to detect DOM changes (for SPA navigation)
+// Observer to detect DOM changes (for SPA navigation and dynamic content)
 const observer = new MutationObserver(() => {
   // Check if URL has changed (SPA navigation)
   if (location.href !== lastUrl) {
     lastUrl = location.href;
     console.log('[LinkedIn Semantic Finder] URL changed to:', lastUrl);
     
-    // Small delay to let LinkedIn render the new page
-    setTimeout(tryInjectSearchBar, 500);
+    // Delay to let LinkedIn render the new page
+    setTimeout(tryInjectSearchBar, 800);
+  } else {
+    // Even without URL change, try to inject if Activity section appears
+    tryInjectSearchBar();
   }
 });
 
-// Start observing
+// Start observing the document body for changes
 observer.observe(document.body, {
   childList: true,
   subtree: true
@@ -98,7 +108,10 @@ if (document.readyState === 'loading') {
     setTimeout(tryInjectSearchBar, 1000);
   });
 } else {
-  setTimeout(tryInjectSearchBar, 1000);
+  // Try multiple times with increasing delays to catch dynamic content
+  setTimeout(tryInjectSearchBar, 500);
+  setTimeout(tryInjectSearchBar, 1500);
+  setTimeout(tryInjectSearchBar, 3000);
 }
 
 console.log('[LinkedIn Semantic Finder] Content script loaded');

@@ -98,25 +98,43 @@ input[type="password"]::placeholder {
 /* Content Script - Search Bar Injection Styles */
 
 #semantic-search-bar {
+  /* Layout & Sizing */
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  
+  /* Appearance */
   background: white;
   padding: 12px;
-  margin-bottom: 12px;
+  margin: 0 0 12px 0;
   border-radius: 8px;
   box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.08);
+  
+  /* Flexbox for internal layout */
   display: flex;
   gap: 10px;
   align-items: center;
+  flex-wrap: wrap;
+  
+  /* Typography */
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+  
+  /* Prevent layout interference */
+  position: relative;
+  z-index: 1;
 }
 
 #semantic-search-input {
   flex-grow: 1;
+  flex-basis: 200px;
+  min-width: 150px;
   padding: 8px 12px;
   font-size: 14px;
   border: 1px solid #ddd;
   border-radius: 4px;
   outline: none;
   transition: border-color 0.2s;
+  box-sizing: border-box;
 }
 
 #semantic-search-input:focus {
@@ -132,6 +150,7 @@ input[type="password"]::placeholder {
   background: white;
   cursor: pointer;
   outline: none;
+  box-sizing: border-box;
 }
 
 #semantic-search-range:focus {
@@ -149,6 +168,7 @@ input[type="password"]::placeholder {
   cursor: pointer;
   transition: background 0.2s;
   white-space: nowrap;
+  box-sizing: border-box;
 }
 
 #semantic-find-btn:hover {
