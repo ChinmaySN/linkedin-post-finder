@@ -1,0 +1,26 @@
+# Node
+node_modules/
+
+# macOS
+.DS_Store
+
+# Environment
+.env
+
+# Build outputs
+dist/
+build/
+
+# Logs
+npm-debug.log*
+yarn-error.log*
+
+# Editors/IDE
+.vscode/
+.idea/
+
+# Test coverage
+coverage/
+
+# Chrome extension artifacts
+.crx
