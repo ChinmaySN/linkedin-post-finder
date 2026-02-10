@@ -1,15 +1,15 @@
 // LinkedIn Semantic Finder - Popup Script
 
 document.addEventListener('DOMContentLoaded', async () => {
-  const apiKeyInput = document.getElementById('apiKey');
+  const apiKeyInput = document.getElementById('gemini-api-key');
   const saveBtn = document.getElementById('saveBtn');
   const statusDiv = document.getElementById('status');
 
   // Load existing API key
   try {
-    const result = await chrome.storage.local.get(['gemini_api_key']);
-    if (result.gemini_api_key) {
-      apiKeyInput.value = result.gemini_api_key;
+    const result = await chrome.storage.local.get(['geminiApiKey']);
+    if (result.geminiApiKey) {
+      apiKeyInput.value = result.geminiApiKey;
       showStatus('API key loaded', 'success');
     }
   } catch (error) {
@@ -31,7 +31,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     try {
-      await chrome.storage.local.set({ gemini_api_key: apiKey });
+      await chrome.storage.local.set({ geminiApiKey: apiKey });
       showStatus('API key saved successfully! ✓', 'success');
     } catch (error) {
       console.error('Error saving API key:', error);
