@@ -3,9 +3,10 @@
 
 console.log('[Background] Service worker loaded');
 
-// Primary and backup models (using Llama 3.3 70B as recommended)
-const PRIMARY_MODEL = 'meta-llama/llama-3.3-70b-instruct:free';
-const BACKUP_MODEL = 'meta-llama/llama-3.1-8b-instruct:free';  // Working backup
+// Using single reliable model (no backup to avoid 404 errors)
+// If this model is unavailable, check https://openrouter.ai/models for free alternatives
+// Popular free models: meta-llama/llama-3.3-70b-instruct:free, mistralai/mistral-7b-instruct:free
+const MODEL = 'meta-llama/llama-3.3-70b-instruct:free';
 
 /**
  * Helper function to call OpenRouter API with a specific model
@@ -78,32 +79,27 @@ Find the best matching post for the user's query. Return ONLY the JSON object, n
   ];
 
   try {
-    // Attempt 1: Try primary model
-    console.log('[Background] Attempt 1: Primary model');
-    let response = await callOpenRouter(PRIMARY_MODEL, messages, apiKey);
+    // Attempt 1: Try model
+    console.log('[Background] Calling model:', MODEL);
+    let response = await callOpenRouter(MODEL, messages, apiKey);
     
-    // Check for rate limit or server errors
+    // Handle 404: Model doesn't exist, no point retrying
+    if (response.status === 404) {
+      const errorData = await response.json().catch(() => ({}));
+      console.error('[Background] Model not found (404):', errorData);
+      throw new Error(`Model "${MODEL}" not available on OpenRouter. Check https://openrouter.ai/models for available free models.`);
+    }
+    
+    // Check for rate limit or server errors (can retry these)
     if (response.status === 429 || response.status >= 500) {
       const errorData = await response.json().catch(() => ({}));
-      console.warn(`[Background] Primary model error (${response.status}):`, errorData);
-      console.warn('[Background] Waiting 3 seconds before retry...');
-      await sleep(3000);
+      console.warn(`[Background] Model temporarily unavailable (${response.status}):`, errorData);
+      console.warn('[Background] Waiting 5 seconds before retry...');
+      await sleep(5000);  // Increased to 5 seconds
       
-      // Attempt 2: Retry primary model
-      console.log('[Background] Attempt 2: Retry primary model');
-      response = await callOpenRouter(PRIMARY_MODEL, messages, apiKey);
-      
-      // If still failing, try backup model
-      if (response.status === 429 || response.status >= 500) {
-        const errorData2 = await response.json().catch(() => ({}));
-        console.warn(`[Background] Primary model still failing (${response.status}):`, errorData2);
-        console.warn('[Background] Switching to backup Llama 3.1 8B model...');
-        await sleep(3000);
-        
-        // Attempt 3: Try backup model
-        console.log('[Background] Attempt 3: Backup model (Llama 3.1 8B)');
-        response = await callOpenRouter(BACKUP_MODEL, messages, apiKey);
-      }
+      // Attempt 2: Retry once
+      console.log('[Background] Retry attempt...');
+      response = await callOpenRouter(MODEL, messages, apiKey);
     }
 
     // Final check: Did we succeed?
