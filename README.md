@@ -41,7 +41,3 @@ Privacy & Safety
 
 Development
 - manifest.json, content.js, popup.html, popup.js and background.js are the main files. Modify them to change scraping or AI behavior.
-
-License
-- MIT License (or choose your preferred license).
-
